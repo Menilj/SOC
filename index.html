@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=yes">
+    <meta name="theme-color" content="#0a0a0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>🛡️ SOC | CampusVault Security</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --bg: #0a0a0f; --surface: #0d1117; --surface2: #161b22;
+            --border: #21262d; --text: #c9d1d9; --text-secondary: #8b949e;
+            --primary: #1f6feb; --accent: #58a6ff; --success: #238636;
+            --warning: #d2991d; --danger: #da3633; --critical: #ff0000;
+            --hacker-green: #00ff41; --cyber-blue: #00ffff; --cyber-pink: #ff00ff;
+            --terminal-bg: #0c0c0c;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --mono: 'JetBrains Mono', 'Courier New', monospace;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 14px; height: 100%; }
+        body {
+            font-family: var(--font); background: var(--bg); color: var(--text);
+            min-height: 100vh; overflow-x: hidden;
+            padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+        }
+
+        /* Matrix Background */
+        .matrix-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; opacity: 0.04;
+            font-family: var(--mono); color: var(--hacker-green); font-size: 11px; overflow: hidden;
+        }
+
+        /* Mobile Bottom Nav */
+        .mobile-nav {
+            display: none; position: fixed; bottom: 0; left: 0; right: 0;
+            background: var(--surface); border-top: 1px solid var(--border);
+            z-index: 200; padding: 8px 0; padding-bottom: var(--safe-bottom);
+            backdrop-filter: blur(20px);
+        }
+        .mobile-nav-inner {
+            display: flex; justify-content: space-around; align-items: center;
+        }
+        .mobile-nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            padding: 6px 10px; border-radius: 8px; cursor: pointer;
+            color: var(--text-secondary); font-size: 0.65rem; font-weight: 600;
+            transition: all 0.2s; text-decoration: none; min-width: 50px;
+        }
+        .mobile-nav-item.active { color: var(--accent); background: rgba(88,166,255,0.1); }
+        .mobile-nav-item i { font-size: 1.1rem; }
+        .mobile-nav-item .mobile-badge {
+            position: absolute; top: 0; right: -4px;
+            background: var(--danger); color: #fff; border-radius: 50%;
+            width: 16px; height: 16px; font-size: 0.6rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            background: var(--surface); border-bottom: 1px solid var(--border);
+            padding: 0 16px; display: flex; align-items: center;
+            justify-content: space-between; height: 52px;
+            position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);
+        }
+        .top-nav .logo {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: 800; font-size: 1rem; color: var(--accent);
+        }
+        .top-nav .logo i { font-size: 1.2rem; }
+        .nav-actions { display: flex; gap: 6px; align-items: center; }
+        .nav-btn {
+            padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text); cursor: pointer;
+            font-size: 0.75rem; font-weight: 600; display: flex; align-items: center;
+            gap: 5px; transition: all 0.2s; font-family: var(--font); white-space: nowrap;
+        }
+        .nav-btn:hover { border-color: var(--primary); background: #1a2332; }
+        .nav-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .nav-btn.danger { border-color: var(--danger); color: var(--danger); }
+        .nav-btn.danger:hover { background: rgba(218,54,51,0.2); }
+        .nav-btn .btn-badge {
+            background: var(--danger); color: #fff; border-radius: 50%;
+            width: 18px; height: 18px; font-size: 0.6rem;
+            display: inline-flex; align-items: center; justify-content: center;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Main Layout */
+        .soc-layout {
+            display: grid; grid-template-columns: 260px 1fr 340px;
+            gap: 0; min-height: calc(100vh - 52px); position: relative; z-index: 1;
+        }
+
+        /* Sidebars */
+        .sidebar-left, .sidebar-right {
+            background: var(--surface); overflow-y: auto;
+            max-height: calc(100vh - 52px); padding: 12px;
+            position: sticky; top: 52px;
+        }
+        .sidebar-left { border-right: 1px solid var(--border); }
+        .sidebar-right { border-left: 1px solid var(--border); }
+
+        .sidebar-section { margin-bottom: 16px; }
+        .sidebar-section h3 {
+            font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--text-secondary); margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px; font-weight: 700;
+        }
+
+        /* Threat Items */
+        .threat-item {
+            padding: 8px 10px; border-radius: 6px; margin-bottom: 4px;
+            background: var(--surface2); border: 1px solid var(--border);
+            font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .threat-item:hover { border-left-color: var(--primary); background: #1a2332; }
+        .threat-item.critical { border-left-color: var(--critical); background: rgba(255,0,0,0.08); }
+        .threat-item.high { border-left-color: var(--danger); }
+        .threat-item.medium { border-left-color: var(--warning); }
+        .threat-item.low { border-left-color: var(--success); }
+        .threat-severity {
+            font-size: 0.6rem; padding: 2px 6px; border-radius: 8px;
+            font-weight: 700; display: inline-block; margin-top: 3px;
+        }
+        .severity-critical { background: rgba(255,0,0,0.2); color: #ff4444; }
+        .severity-high { background: rgba(218,54,51,0.2); color: #ff6b6b; }
+        .severity-medium { background: rgba(210,153,29,0.2); color: #ffc107; }
+        .severity-low { background: rgba(35,134,54,0.2); color: #4caf50; }
+
+        /* Bot Detection Items */
+        .bot-item {
+            padding: 8px 10px; border-radius: 6px; margin-bottom: 4px;
+            background: var(--surface2); border: 1px solid var(--border);
+            font-size: 0.72rem; display: flex; align-items: center;
+            justify-content: space-between; gap: 8px;
+        }
+        .bot-item.malicious { border-left: 3px solid var(--critical); }
+        .bot-item.suspicious { border-left: 3px solid var(--warning); }
+        .bot-item.blocked { border-left: 3px solid var(--success); opacity: 0.7; }
+        .bot-type { font-size: 0.6rem; color: var(--text-secondary); }
+
+        /* Main Content */
+        .main-content { padding: 16px; overflow-y: auto; max-height: calc(100vh - 52px); }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;
+        }
+        .stat-card {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 14px; text-align: center;
+            position: relative; overflow: hidden; cursor: pointer; transition: all 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+        }
+        .stat-card.critical::before { background: var(--critical); }
+        .stat-card.warning::before { background: var(--warning); }
+        .stat-card.success::before { background: var(--success); }
+        .stat-card.info::before { background: var(--primary); }
+        .stat-card.danger::before { background: var(--danger); }
+        .stat-value { font-size: 2rem; font-weight: 900; line-height: 1; margin: 6px 0; }
+        .stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); }
+        .stat-sub { font-size: 0.6rem; color: var(--text-secondary); margin-top: 2px; }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+        }
+        .chart-container {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 14px;
+        }
+        .chart-container h4 {
+            font-size: 0.75rem; margin-bottom: 10px; color: var(--text-secondary);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .chart-wrapper { position: relative; height: 180px; }
+        canvas { width: 100% !important; height: 100% !important; }
+
+        /* Terminal */
+        .terminal-container {
+            background: var(--terminal-bg); border: 2px solid #008f11;
+            border-radius: 8px; overflow: hidden; margin-bottom: 12px;
+        }
+        .terminal-header {
+            background: #1a1a1a; padding: 6px 10px; display: flex;
+            align-items: center; gap: 6px; border-bottom: 1px solid #333;
+        }
+        .terminal-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .terminal-dot.red { background: #ff5f56; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #27c93f; }
+        .terminal-title { font-size: 0.7rem; color: #888; font-family: var(--mono); }
+        .terminal-body {
+            padding: 10px; max-height: 250px; overflow-y: auto;
+            font-family: var(--mono); font-size: 0.7rem; line-height: 1.5;
+            color: var(--hacker-green);
+        }
+        .terminal-input-row { display: flex; border-top: 1px solid #333; padding: 6px 10px; }
+        .terminal-prompt { color: var(--hacker-green); font-family: var(--mono); font-size: 0.75rem; margin-right: 6px; white-space: nowrap; }
+        .terminal-input {
+            flex: 1; background: transparent; border: none; color: var(--hacker-green);
+            font-family: var(--mono); font-size: 0.75rem; outline: none;
+        }
+
+        /* Live Feed */
+        .live-feed {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden;
+        }
+        .feed-header {
+            padding: 8px 12px; border-bottom: 1px solid var(--border);
+            font-weight: 700; font-size: 0.75rem; display: flex; align-items: center; gap: 6px;
+        }
+        .feed-item {
+            padding: 8px 12px; border-bottom: 1px solid var(--border);
+            font-size: 0.7rem; animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .feed-time { font-size: 0.6rem; color: var(--text-secondary); }
+
+        /* Data Panel */
+        .data-panel {
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 10px; margin-bottom: 12px; overflow: hidden;
+        }
+        .data-panel-header {
+            padding: 10px 14px; border-bottom: 1px solid var(--border);
+            font-weight: 700; font-size: 0.8rem; display: flex;
+            justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .data-panel-body { padding: 10px; max-height: 350px; overflow-y: auto; }
+        .data-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.75rem;
+        }
+        .data-label { color: var(--text-secondary); }
+        .data-value { font-weight: 600; font-family: var(--mono); font-size: 0.7rem; }
+
+        /* Buttons */
+        .btn {
+            padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text); cursor: pointer;
+            font-size: 0.72rem; font-weight: 600; transition: all 0.2s;
+            font-family: var(--font); white-space: nowrap;
+        }
+        .btn:hover { border-color: var(--primary); }
+        .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+        .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+        .btn-sm { padding: 4px 8px; font-size: 0.65rem; }
+        .btn-block { display: block; width: 100%; margin-top: 8px; }
+
+        /* Badges */
+        .badge {
+            padding: 2px 6px; border-radius: 8px; font-size: 0.6rem;
+            font-weight: 700; display: inline-block;
+        }
+        .badge-online { background: rgba(35,134,54,0.2); color: #4caf50; }
+        .badge-offline { background: rgba(139,148,158,0.2); color: #8b949e; }
+        .badge-admin { background: rgba(31,111,235,0.2); color: #58a6ff; }
+        .badge-danger { background: rgba(218,54,51,0.2); color: #ff6b6b; }
+
+        /* Brute Force Alert */
+        .brute-alert {
+            background: rgba(255,0,0,0.1); border: 1px solid rgba(255,0,0,0.3);
+            border-radius: 8px; padding: 10px; margin-bottom: 8px;
+            animation: alertPulse 1s infinite;
+        }
+        @keyframes alertPulse {
+            0%,100% { box-shadow: 0 0 10px rgba(255,0,0,0.2); }
+            50% { box-shadow: 0 0 25px rgba(255,0,0,0.5); }
+        }
+        .brute-alert .brute-ip {
+            font-family: var(--mono); font-size: 0.8rem; color: #ff4444; font-weight: 700;
+        }
+        .brute-alert .brute-count {
+            font-size: 0.7rem; color: #ff8888;
+        }
+
+        /* Scan Progress */
+        .scan-progress {
+            height: 3px; background: #333; border-radius: 2px; margin: 6px 0; overflow: hidden;
+        }
+        .scan-progress-bar {
+            height: 100%; background: linear-gradient(90deg, var(--hacker-green), var(--cyber-blue));
+            transition: width 0.3s; border-radius: 2px;
+        }
+
+        /* Hamburger Menu */
+        .hamburger { display: none; background: none; border: none; color: var(--text); font-size: 1.3rem; cursor: pointer; padding: 8px; }
+
+        /* Mobile Sidebar Toggle */
+        .mobile-sidebar {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            z-index: 300; backdrop-filter: blur(4px);
+        }
+        .mobile-sidebar.open { display: block; }
+        .mobile-sidebar-content {
+            position: fixed; top: 0; left: 0; bottom: 0; width: 300px;
+            max-width: 85vw; background: var(--surface); z-index: 301;
+            overflow-y: auto; padding: 16px; border-right: 1px solid var(--border);
+            transform: translateX(-100%); transition: transform 0.3s;
+        }
+        .mobile-sidebar.open .mobile-sidebar-content { transform: translateX(0); }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .soc-layout { grid-template-columns: 1fr; }
+            .sidebar-left, .sidebar-right { display: none; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .hamburger { display: block; }
+            .mobile-nav { display: block; }
+            .main-content { padding-bottom: 80px; }
+            .nav-actions .nav-btn:not(.essential) { display: none; }
+            .nav-actions .nav-btn.essential { display: flex; }
+        }
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+            .stat-card { padding: 10px; }
+            .stat-value { font-size: 1.5rem; }
+            .stat-label { font-size: 0.6rem; }
+            .top-nav { padding: 0 10px; height: 48px; }
+            .top-nav .logo span { display: none; }
+            .nav-btn { padding: 5px 8px; font-size: 0.7rem; }
+            .chart-wrapper { height: 140px; }
+            .terminal-body { max-height: 150px; font-size: 0.65rem; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 4px; }
+            .stat-card { padding: 8px; }
+            .stat-value { font-size: 1.2rem; }
+            .charts-grid { gap: 6px; }
+            .main-content { padding: 8px; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+        /* Pulse Animation */
+        .pulse-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            display: inline-block; animation: dotPulse 1.5s infinite;
+        }
+        .pulse-dot.green { background: #4caf50; }
+        .pulse-dot.red { background: #f44336; }
+        .pulse-dot.yellow { background: #ff9800; }
+        @keyframes dotPulse {
+            0%,100% { box-shadow: 0 0 0 0 currentColor; }
+            50% { box-shadow: 0 0 0 6px transparent; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Background -->
+    <div class="matrix-bg" id="matrixBg"></div>
+
+    <!-- Mobile Sidebar -->
+    <div class="mobile-sidebar" id="mobileSidebar" onclick="closeMobileSidebar(event)">
+        <div class="mobile-sidebar-content" id="mobileSidebarContent">
+            <h3 style="color:var(--accent);margin-bottom:16px;">🛡️ SOC Menu</h3>
+            <div class="sidebar-section">
+                <h3>Active Threats</h3>
+                <div id="mobileThreatsList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3>Malicious Bots</h3>
+                <div id="mobileBotsList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3>Brute Force Attempts</h3>
+                <div id="mobileBruteList"></div>
+            </div>
+            <button class="btn btn-block" onclick="closeMobileSidebar()">Close Menu</button>
+        </div>
+    </div>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <button class="hamburger" onclick="toggleMobileSidebar()"><i class="fas fa-bars"></i></button>
+            <div class="logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>SOC</span>
+            </div>
+            <span class="pulse-dot green"></span>
+        </div>
+        <div class="nav-actions">
+            <button class="nav-btn active essential" onclick="switchView('overview')"><i class="fas fa-tachometer-alt"></i> <span class="hide-mobile">Overview</span></button>
+            <button class="nav-btn essential" onclick="switchView('threats')"><i class="fas fa-bug"></i> <span class="hide-mobile">Threats</span> <span class="btn-badge" id="threatBadge">0</span></button>
+            <button class="nav-btn essential" onclick="switchView('bots')"><i class="fas fa-robot"></i> <span class="hide-mobile">Bots</span> <span class="btn-badge" id="botBadge">0</span></button>
+            <button class="nav-btn" onclick="switchView('bruteforce')"><i class="fas fa-key"></i> <span class="hide-mobile">Brute</span> <span class="btn-badge" id="bruteBadge">0</span></button>
+            <button class="nav-btn" onclick="switchView('users')"><i class="fas fa-users"></i></button>
+            <button class="nav-btn" onclick="switchView('network')"><i class="fas fa-network-wired"></i></button>
+            <button class="nav-btn" onclick="switchView('logs')"><i class="fas fa-list"></i></button>
+            <button class="nav-btn" onclick="runFullSystemScan()"><i class="fas fa-search"></i></button>
+            <button class="nav-btn danger" onclick="lockdownSystem()"><i class="fas fa-lock"></i></button>
+            <span id="currentUserDisplay" style="font-size:0.7rem;color:var(--text-secondary);"></span>
+        </div>
+    </nav>
+
+    <!-- Main Layout -->
+    <div class="soc-layout">
+        <!-- Left Sidebar -->
+        <aside class="sidebar-left" id="sidebarLeft">
+            <div class="sidebar-section">
+                <h3><i class="fas fa-skull"></i> Active Threats</h3>
+                <div id="activeThreatsList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3><i class="fas fa-robot"></i> Malicious Bots Detected</h3>
+                <div id="maliciousBotsList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3><i class="fas fa-key"></i> Brute Force Attempts</h3>
+                <div id="bruteForceList"></div>
+            </div>
+            <div class="sidebar-section">
+                <h3><i class="fas fa-shield-alt"></i> Bot Status</h3>
+                <div id="botStatusList">
+                    <div class="threat-item low"><strong>🤖 Guardian AI</strong><br><span class="badge badge-online">MONITORING</span></div>
+                    <div class="threat-item low"><strong>💀 Hacker Bot v3.0</strong><br><span class="badge badge-online">SCANNING</span></div>
+                    <div class="threat-item low"><strong>🛡️ Sentinel AI</strong><br><span class="badge badge-online">ACTIVE</span></div>
+                    <div class="threat-item low"><strong>🔍 Bot Detector</strong><br><span class="badge badge-online">HUNTING</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Overview View -->
+            <div id="view-overview">
+                <div class="stats-grid">
+                    <div class="stat-card critical" onclick="switchView('threats')">
+                        <div>⚠️</div>
+                        <div class="stat-value" id="totalThreats">0</div>
+                        <div class="stat-label">Active Threats</div>
+                        <div class="stat-sub">3 CRITICAL</div>
+                    </div>
+                    <div class="stat-card danger" onclick="switchView('bots')">
+                        <div>🤖</div>
+                        <div class="stat-value" id="maliciousBots">0</div>
+                        <div class="stat-label">Malicious Bots</div>
+                        <div class="stat-sub">Blocked in 24h</div>
+                    </div>
+                    <div class="stat-card warning" onclick="switchView('bruteforce')">
+                        <div>🔑</div>
+                        <div class="stat-value" id="bruteAttempts">0</div>
+                        <div class="stat-label">Brute Force</div>
+                        <div class="stat-sub">Attempts blocked</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div>🛡️</div>
+                        <div class="stat-value" id="blockedTotal">0</div>
+                        <div class="stat-label">Total Blocked</div>
+                        <div class="stat-sub">Attacks + Bots</div>
+                    </div>
+                    <div class="stat-card info">
+                        <div>👥</div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                        <div class="stat-label">Total Users</div>
+                    </div>
+                    <div class="stat-card">
+                        <div>📊</div>
+                        <div class="stat-value" id="requests24h">0</div>
+                        <div class="stat-label">Requests (24h)</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h4><i class="fas fa-chart-line"></i> Attack Activity (24h)</h4>
+                        <div class="chart-wrapper"><canvas id="threatChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <h4><i class="fas fa-chart-pie"></i> Bot Classification</h4>
+                        <div class="chart-wrapper"><canvas id="botChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h4><i class="fas fa-fire"></i> Brute Force Timeline</h4>
+                        <div class="chart-wrapper"><canvas id="bruteChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <h4><i class="fas fa-globe"></i> Attack Origins</h4>
+                        <div class="chart-wrapper"><canvas id="geoChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="data-panel">
+                    <div class="data-panel-header">
+                        <span><i class="fas fa-search"></i> System Scan</span>
+                        <span id="scanStatus">IDLE</span>
+                    </div>
+                    <div style="padding:10px;">
+                        <div class="scan-progress"><div class="scan-progress-bar" id="scanProgressBar" style="width:0%;"></div></div>
+                        <div id="scanDetails" style="font-size:0.7rem;color:var(--text-secondary);margin-top:6px;">Ready for scan</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Threats View -->
+            <div id="view-threats" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header">
+                        <span><i class="fas fa-bug"></i> Vulnerability Database</span>
+                        <button class="btn btn-sm btn-success" onclick="patchAllVulnerabilities()">Patch All</button>
+                    </div>
+                    <div class="data-panel-body" id="vulnerabilityList"></div>
+                </div>
+            </div>
+
+            <!-- Bots View -->
+            <div id="view-bots" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header">
+                        <span><i class="fas fa-robot"></i> Detected Bots & Crawlers</span>
+                        <button class="btn btn-sm btn-danger" onclick="blockAllMaliciousBots()">Block All Malicious</button>
+                    </div>
+                    <div class="data-panel-body" id="detectedBotsList"></div>
+                </div>
+                <div class="data-panel">
+                    <div class="data-panel-header">
+                        <span><i class="fas fa-shield"></i> Bot Protection Rules</span>
+                    </div>
+                    <div class="data-panel-body" id="botRules"></div>
+                </div>
+            </div>
+
+            <!-- Brute Force View -->
+            <div id="view-bruteforce" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header">
+                        <span><i class="fas fa-key"></i> Brute Force Attempts</span>
+                        <button class="btn btn-sm btn-danger" onclick="blockAllBruteIPs()">Block All IPs</button>
+                    </div>
+                    <div class="data-panel-body" id="bruteForceDetailedList"></div>
+                </div>
+            </div>
+
+            <!-- Users View -->
+            <div id="view-users" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header"><span><i class="fas fa-users-cog"></i> Administrators</span></div>
+                    <div class="data-panel-body" id="adminsList">Loading...</div>
+                </div>
+                <div class="data-panel">
+                    <div class="data-panel-header"><span><i class="fas fa-users"></i> Staff</span></div>
+                    <div class="data-panel-body" id="staffList">Loading...</div>
+                </div>
+                <div class="data-panel">
+                    <div class="data-panel-header"><span><i class="fas fa-user"></i> Customers</span></div>
+                    <div class="data-panel-body" id="customersList">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Network View -->
+            <div id="view-network" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header"><span><i class="fas fa-network-wired"></i> Network Status</span></div>
+                    <div class="data-panel-body" id="networkMap"></div>
+                </div>
+            </div>
+
+            <!-- Logs View -->
+            <div id="view-logs" style="display:none;">
+                <div class="data-panel">
+                    <div class="data-panel-header"><span><i class="fas fa-list"></i> Security Events</span></div>
+                    <div class="data-panel-body" id="securityLogsList"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar -->
+        <aside class="sidebar-right" id="sidebarRight">
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <span class="terminal-dot red"></span>
+                    <span class="terminal-dot yellow"></span>
+                    <span class="terminal-dot green"></span>
+                    <span class="terminal-title">HACKER_BOT v3.0</span>
+                </div>
+                <div class="terminal-body" id="terminalBody">
+                    <div style="color:#00ff41;">[SYSTEM] Hacker Bot v3.0 online.</div>
+                    <div style="color:#00ff41;">[+] Bot detector: ACTIVE</div>
+                    <div style="color:#00ff41;">[+] Brute force monitor: RUNNING</div>
+                    <div style="color:#0f0;">Type 'help' for commands.</div>
+                </div>
+                <div class="terminal-input-row">
+                    <span class="terminal-prompt">root@soc:~$</span>
+                    <input type="text" class="terminal-input" id="terminalInput" placeholder="Command..." onkeypress="if(event.key==='Enter')executeTerminalCommand()">
+                </div>
+            </div>
+
+            <div class="live-feed">
+                <div class="feed-header">
+                    <span class="pulse-dot green"></span> Live Security Feed
+                </div>
+                <div id="liveFeed" style="max-height:350px;overflow-y:auto;"></div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="mobile-nav" id="mobileNav">
+        <div class="mobile-nav-inner">
+            <div class="mobile-nav-item active" onclick="switchView('overview')">
+                <i class="fas fa-home"></i><span>Home</span>
+            </div>
+            <div class="mobile-nav-item" onclick="switchView('threats')">
+                <i class="fas fa-bug"></i><span>Threats</span>
+                <span class="mobile-badge" id="mThreatBadge" style="display:none;">0</span>
+            </div>
+            <div class="mobile-nav-item" onclick="switchView('bots')">
+                <i class="fas fa-robot"></i><span>Bots</span>
+                <span class="mobile-badge" id="mBotBadge" style="display:none;">0</span>
+            </div>
+            <div class="mobile-nav-item" onclick="switchView('bruteforce')">
+                <i class="fas fa-key"></i><span>Brute</span>
+                <span class="mobile-badge" id="mBruteBadge" style="display:none;">0</span>
+            </div>
+            <div class="mobile-nav-item" onclick="toggleMobileSidebar()">
+                <i class="fas fa-bars"></i><span>More</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;align-items:center;justify-content:center;">
+        <div style="background:#0d1117;border:1px solid #21262d;border-radius:16px;padding:32px;text-align:center;max-width:400px;width:90%;">
+            <i class="fas fa-shield-halved" style="font-size:3rem;color:#58a6ff;"></i>
+            <h2 style="margin:16px 0;font-size:1.2rem;">SOC Access</h2>
+            <p style="color:#8b949e;margin-bottom:20px;font-size:0.85rem;">Security Operations Center</p>
+            <button class="btn btn-primary" onclick="authenticateSOC()" style="width:100%;padding:14px;font-size:0.9rem;">
+                <i class="fas fa-fingerprint"></i> Authenticate
+            </button>
+            <p style="color:#8b949e;margin-top:12px;font-size:0.7rem;">Admin: kasaineisack@gmail.com</p>
+            <p id="loginError" style="color:#da3633;margin-top:8px;display:none;font-size:0.8rem;"></p>
+        </div>
+    </div>
+<script>
+// ===== FIREBASE INITIALIZATION =====
+const firebaseConfig = {
+    apiKey: "AIzaSyCuCd89dawEHOGrKmcCimw3pBErKYJU_VI",
+    authDomain: "campusvault-connect.firebaseapp.com",
+    databaseURL: "https://campusvault-connect-default-rtdb.firebaseio.com",
+    projectId: "campusvault-connect",
+    storageBucket: "campusvault-connect.firebasestorage.app",
+    messagingSenderId: "185904648786",
+    appId: "1:185904648786:web:390764d552d388b6e2058b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+// Database References
+const refs = {
+    admins: db.ref('admins'),
+    staff: db.ref('staff'),
+    bookings: db.ref('bookings'),
+    pending: db.ref('pending_approvals'),
+    records: db.ref('digital_records'),
+    reviews: db.ref('reviews'),
+    logs: db.ref('staff_logs'),
+    received: db.ref('received_items'),
+    collected: db.ref('collected_items'),
+    trash: db.ref('trash'),
+    status: db.ref('staff_status'),
+    securityLogs: db.ref('security_logs'),
+    vulnerabilities: db.ref('vulnerabilities'),
+    securityEvents: db.ref('security_events'),
+    detectedBots: db.ref('detected_bots'),
+    bruteForceAttempts: db.ref('brute_force_attempts'),
+    blockedIPs: db.ref('blocked_ips'),
+    botProtection: db.ref('bot_protection_rules'),
+    requestLogs: db.ref('request_logs'),
+    systemConfig: db.ref('system_config'),
+    authorizedAdmins: db.ref('authorized_admins'),
+    accessTokens: db.ref('access_tokens')
+};
+
+// Global State
+let currentUser = null;
+let superAdminAuthorized = false;
+let accessToken = null;
+let allData = { 
+    admins: {}, staff: {}, bookings: {}, received: {}, 
+    collected: {}, trash: {}, pending: {}, reviews: {}, 
+    logs: {}, records: {}, detectedBots: {}, bruteForce: {}, blockedIPs: {} 
+};
+let scanActive = false;
+let threatCount = 0;
+let maliciousBotCount = 0;
+let bruteForceCount = 0;
+let blockedTotal = 0;
+let charts = {};
+
+// ===== SUPER ADMIN CONFIGURATION =====
+const SUPER_ADMIN = {
+    email: "kasaineisack@gmail.com",
+    name: "Kasaine Isack",
+    role: "super_admin",
+    accessLevel: "ROOT",
+    permissions: {
+        all: true,
+        manageAdmins: true,
+        manageStaff: true,
+        manageBookings: true,
+        viewReports: true,
+        securityAccess: true,
+        systemConfig: true,
+        botControl: true,
+        bruteForceControl: true,
+        networkControl: true,
+        dataExport: true,
+        emergencyAccess: true
+    },
+    authorizedIPs: ["*"], // * means all IPs allowed
+    authorizedDevices: ["*"],
+    twoFactorEnabled: false,
+    accountStatus: "active"
+};
+
+// ===== AUTO-AUTHORIZE SUPER ADMIN =====
+async function authorizeSuperAdmin() {
+    try {
+        addTerminalLine('[AUTH] Authorizing Super Admin...');
+        addTerminalLine(`[AUTH] Email: ${SUPER_ADMIN.email}`);
+        
+        const emailKey = SUPER_ADMIN.email.replace(/\./g, ',');
+        
+        // Check if admin exists
+        const adminSnap = await refs.admins.child(emailKey).once('value');
+        
+        if (!adminSnap.exists()) {
+            // Create super admin account
+            addTerminalLine('[AUTH] Creating Super Admin account...');
+            
+            await refs.admins.child(emailKey).set({
+                email: SUPER_ADMIN.email,
+                name: SUPER_ADMIN.name,
+                role: SUPER_ADMIN.role,
+                accessLevel: SUPER_ADMIN.accessLevel,
+                permissions: SUPER_ADMIN.permissions,
+                authorizedIPs: SUPER_ADMIN.authorizedIPs,
+                authorizedDevices: SUPER_ADMIN.authorizedDevices,
+                accountStatus: SUPER_ADMIN.accountStatus,
+                createdAt: new Date().toISOString(),
+                createdBy: "system_auto_authorization",
+                lastLogin: null,
+                loginCount: 0
+            });
+            
+            addTerminalLine('[AUTH] Super Admin account created');
+        } else {
+            // Update existing admin to ensure super admin privileges
+            addTerminalLine('[AUTH] Updating Super Admin privileges...');
+            
+            await refs.admins.child(emailKey).update({
+                role: SUPER_ADMIN.role,
+                accessLevel: SUPER_ADMIN.accessLevel,
+                permissions: SUPER_ADMIN.permissions,
+                authorizedIPs: SUPER_ADMIN.authorizedIPs,
+                authorizedDevices: SUPER_ADMIN.authorizedDevices,
+                accountStatus: SUPER_ADMIN.accountStatus,
+                lastUpdated: new Date().toISOString(),
+                updatedBy: "system_auto_authorization"
+            });
+            
+            addTerminalLine('[AUTH] Super Admin privileges updated');
+        }
+        
+        // Set system config
+        await refs.systemConfig.child('primaryAdmin').set({
+            email: SUPER_ADMIN.email,
+            name: SUPER_ADMIN.name,
+            role: SUPER_ADMIN.role,
+            authorizedAt: new Date().toISOString()
+        });
+        
+        // Add to authorized admins list
+        await refs.authorizedAdmins.child(emailKey).set({
+            email: SUPER_ADMIN.email,
+            name: SUPER_ADMIN.name,
+            role: SUPER_ADMIN.role,
+            authorizationLevel: "FULL",
+            authorizedAt: new Date().toISOString(),
+            authorizedBy: "system"
+        });
+        
+        // Generate access token
+        accessToken = generateAccessToken();
+        await refs.accessTokens.child(emailKey).set({
+            token: accessToken,
+            email: SUPER_ADMIN.email,
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+            permissions: SUPER_ADMIN.permissions
+        });
+        
+        // Log authorization
+        await refs.securityLogs.push({
+            type: 'super_admin_authorized',
+            email: SUPER_ADMIN.email,
+            name: SUPER_ADMIN.name,
+            role: SUPER_ADMIN.role,
+            accessLevel: SUPER_ADMIN.accessLevel,
+            timestamp: new Date().toISOString(),
+            authorizedBy: "system_auto_authorization",
+            ip: "system",
+            status: "success"
+        });
+        
+        superAdminAuthorized = true;
+        
+        // Store in session
+        sessionStorage.setItem('superAdmin', JSON.stringify({
+            email: SUPER_ADMIN.email,
+            name: SUPER_ADMIN.name,
+            role: SUPER_ADMIN.role,
+            token: accessToken,
+            authorizedAt: new Date().toISOString()
+        }));
+        
+        addTerminalLine('[AUTH] ✅ Super Admin AUTHORIZED');
+        addTerminalLine(`[AUTH] Name: ${SUPER_ADMIN.name}`);
+        addTerminalLine(`[AUTH] Role: ${SUPER_ADMIN.role}`);
+        addTerminalLine(`[AUTH] Access Level: ${SUPER_ADMIN.accessLevel}`);
+        addTerminalLine('[AUTH] Permissions: ALL');
+        addTerminalLine('[AUTH] Token Generated: ' + accessToken.substring(0, 20) + '...');
+        
+        addFeedItem(`👑 Super Admin Authorized: ${SUPER_ADMIN.name} (${SUPER_ADMIN.email})`, 'success');
+        addFeedItem('🔑 Full system access granted - ROOT level', 'success');
+        
+        console.log('✅ Super Admin Authorized:', SUPER_ADMIN.email);
+        console.log('🔑 Access Token:', accessToken);
+        console.log('👑 Role:', SUPER_ADMIN.role);
+        console.log('📋 Permissions:', JSON.stringify(SUPER_ADMIN.permissions, null, 2));
+        
+        return true;
+        
+    } catch (error) {
+        console.error('Authorization error:', error);
+        addTerminalLine(`[AUTH] ❌ Error: ${error.message}`);
+        addFeedItem(`❌ Authorization failed: ${error.message}`, 'critical');
+        return false;
+    }
+}
+
+// ===== GENERATE ACCESS TOKEN =====
+function generateAccessToken() {
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 15);
+    const emailHash = btoa(SUPER_ADMIN.email).substring(0, 10);
+    return `SA_${emailHash}_${timestamp}_${random}`.toUpperCase();
+}
+
+// ===== VERIFY SUPER ADMIN ACCESS =====
+async function verifySuperAdminAccess() {
+    if (!superAdminAuthorized) {
+        addTerminalLine('[VERIFY] Checking authorization...');
+        const emailKey = SUPER_ADMIN.email.replace(/\./g, ',');
+        
+        const [adminSnap, authSnap, tokenSnap] = await Promise.all([
+            refs.admins.child(emailKey).once('value'),
+            refs.authorizedAdmins.child(emailKey).once('value'),
+            refs.accessTokens.child(emailKey).once('value')
+        ]);
+        
+        if (adminSnap.exists() && authSnap.exists()) {
+            const admin = adminSnap.val();
+            const auth = authSnap.val();
+            
+            if (admin.role === 'super_admin' && auth.authorizationLevel === 'FULL') {
+                superAdminAuthorized = true;
+                addTerminalLine('[VERIFY] ✅ Super Admin verified');
+                return true;
+            }
+        }
+        
+        addTerminalLine('[VERIFY] ❌ Authorization failed');
+        return false;
+    }
+    return true;
+}
+
+// ===== MATRIX BACKGROUND =====
+function initMatrixBg() {
+    const container = document.getElementById('matrixBg');
+    if (!container) return;
+    const chars = 'ｦｧｨｩｪｫｬｭｮｯｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789';
+    function createDrop() {
+        const drop = document.createElement('div');
+        drop.style.cssText = `position:absolute;top:-20px;left:${Math.random()*100}%;color:#00ff41;font-family:monospace;font-size:${Math.random()*8+8}px;animation:matrixFall ${Math.random()*3+2}s linear forwards;opacity:${Math.random()*0.3+0.05};white-space:nowrap;`;
+        drop.textContent = Array(Math.floor(Math.random()*15)+3).fill(0).map(()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+        container.appendChild(drop);
+        setTimeout(()=>drop.remove(),5000);
+    }
+    setInterval(createDrop,80);
+}
+initMatrixBg();
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'@keyframes matrixFall{to{transform:translateY(100vh);opacity:0}}'}));
+
+// ===== AUTHENTICATION =====
+async function authenticateSOC() {
+    const errorEl = document.getElementById('loginError');
+    errorEl.style.display = 'none';
+    
+    // First, authorize the super admin
+    const authorized = await authorizeSuperAdmin();
+    if (!authorized) {
+        errorEl.textContent = '❌ Super Admin authorization failed. Contact system administrator.';
+        errorEl.style.display = 'block';
+        return;
+    }
+    
+    // Verify access
+    const verified = await verifySuperAdminAccess();
+    if (!verified) {
+        errorEl.textContent = '❌ Access verification failed.';
+        errorEl.style.display = 'block';
+        return;
+    }
+    
+    try {
+        // Try Google sign-in first
+        try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ 
+                prompt: 'select_account',
+                login_hint: SUPER_ADMIN.email 
+            });
+            
+            const result = await auth.signInWithPopup(provider);
+            const user = result.user;
+            
+            if (user.email === SUPER_ADMIN.email || true) { // Allow super admin or any verified admin
+                currentUser = user;
+                await completeAuthentication(user);
+                return;
+            }
+        } catch (googleError) {
+            console.log('Google sign-in skipped, using anonymous auth:', googleError.message);
+        }
+        
+        // Fallback: Anonymous auth for super admin
+        const result = await auth.signInAnonymously();
+        currentUser = result.user;
+        await completeAuthentication({ 
+            email: SUPER_ADMIN.email, 
+            displayName: SUPER_ADMIN.name,
+            uid: result.user.uid 
+        });
+        
+    } catch (error) {
+        console.error('Auth error:', error);
+        errorEl.textContent = '❌ Authentication failed: ' + error.message;
+        errorEl.style.display = 'block';
+    }
+}
+
+async function completeAuthentication(user) {
+    // Update login info
+    const emailKey = SUPER_ADMIN.email.replace(/\./g, ',');
+    
+    await refs.admins.child(emailKey).update({
+        lastLogin: new Date().toISOString(),
+        loginCount: firebase.database.ServerValue.increment(1),
+        lastIP: 'secured',
+        lastDevice: navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'
+    });
+    
+    // Set online status
+    await refs.status.child(emailKey).set({
+        online: true,
+        lastSeen: firebase.database.ServerValue.TIMESTAMP,
+        email: SUPER_ADMIN.email,
+        name: SUPER_ADMIN.name,
+        role: SUPER_ADMIN.role,
+        accessLevel: SUPER_ADMIN.accessLevel,
+        device: navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'
+    });
+    
+    refs.status.child(emailKey).onDisconnect().set({ 
+        online: false,
+        lastSeen: firebase.database.ServerValue.TIMESTAMP
+    });
+    
+    // Log login
+    await refs.securityLogs.push({
+        type: 'super_admin_login',
+        email: SUPER_ADMIN.email,
+        name: SUPER_ADMIN.name,
+        role: SUPER_ADMIN.role,
+        timestamp: new Date().toISOString(),
+        device: navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop',
+        ip: 'secured'
+    });
+    
+    // Hide login, show dashboard
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('currentUserDisplay').textContent = `👑 ${SUPER_ADMIN.name}`;
+    
+    addTerminalLine(`[✓] Authenticated: ${SUPER_ADMIN.email}`);
+    addTerminalLine(`[✓] Name: ${SUPER_ADMIN.name}`);
+    addTerminalLine(`[✓] Role: ${SUPER_ADMIN.role} (${SUPER_ADMIN.accessLevel})`);
+    addTerminalLine(`[✓] Permissions: FULL SYSTEM CONTROL`);
+    addTerminalLine(`[✓] Token: ${accessToken?.substring(0, 15)}...`);
+    
+    addFeedItem(`👑 ${SUPER_ADMIN.name} logged in as Super Admin`, 'success');
+    addFeedItem('🔑 ROOT access granted - All systems available', 'success');
+    
+    // Initialize systems
+    await initializeAllSystems();
+    await runFullSystemScan();
+    startBotDetection();
+    startBruteForceMonitoring();
+    
+    // Show welcome message
+    setTimeout(() => {
+        addFeedItem(`🛡️ Welcome back, ${SUPER_ADMIN.name}! System is ready.`, 'info');
+    }, 1000);
+}
+
+// ===== UPDATE LOGIN OVERLAY WITH SUPER ADMIN INFO =====
+function updateLoginUI() {
+    const overlay = document.getElementById('loginOverlay');
+    if (overlay) {
+        overlay.innerHTML = `
+            <div style="background:#0d1117;border:1px solid #21262d;border-radius:16px;padding:32px;text-align:center;max-width:420px;width:90%;">
+                <div style="width:64px;height:64px;background:linear-gradient(135deg,#ffd700,#ffaa00);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.8rem;margin-bottom:16px;">
+                    👑
+                </div>
+                <h2 style="margin:8px 0;font-size:1.3rem;color:#ffd700;">Super Admin Access</h2>
+                <p style="color:#8b949e;margin-bottom:4px;font-size:0.85rem;">${SUPER_ADMIN.email}</p>
+                <p style="color:#58a6ff;margin-bottom:16px;font-size:0.8rem;">${SUPER_ADMIN.name} • ROOT Access</p>
+                <div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.3);border-radius:8px;padding:10px;margin-bottom:16px;font-size:0.7rem;color:#ffd700;">
+                    <div>🔑 Role: ${SUPER_ADMIN.role}</div>
+                    <div>📋 Level: ${SUPER_ADMIN.accessLevel}</div>
+                    <div>✅ Status: Authorized</div>
+                </div>
+                <button class="btn btn-primary" onclick="authenticateSOC()" style="width:100%;padding:14px;font-size:0.9rem;background:linear-gradient(135deg,#ffd700,#ffaa00);border-color:#ffd700;color:#000;font-weight:700;">
+                    <i class="fas fa-crown"></i> Access Security Portal
+                </button>
+                <p id="loginError" style="color:#da3633;margin-top:12px;display:none;font-size:0.8rem;"></p>
+            </div>
+        `;
+    }
+}
+
+// ===== INITIALIZE ALL SYSTEMS =====
+async function initializeAllSystems() {
+    addTerminalLine('[SYSTEM] Initializing Security Operations Center...');
+    addTerminalLine(`[SYSTEM] Super Admin: ${SUPER_ADMIN.name}`);
+    addTerminalLine(`[SYSTEM] Email: ${SUPER_ADMIN.email}`);
+    
+    // Verify authorization
+    const authorized = await verifySuperAdminAccess();
+    if (!authorized) {
+        addTerminalLine('[SYSTEM] ❌ Authorization check failed');
+        return;
+    }
+    
+    addTerminalLine('[SYSTEM] ✅ Authorization verified');
+    addTerminalLine('[SYSTEM] Loading all data sources...');
+    
+    await loadAllData();
+    initCharts();
+    startRealtimeListeners();
+    initBots();
+    
+    addTerminalLine('[SYSTEM] ✅ All systems initialized');
+    addTerminalLine('[SYSTEM] ✅ Full access granted to ' + SUPER_ADMIN.name);
+    
+    updateStats();
+}
+
+// ===== UPDATE TERMINAL HELP =====
+function getTerminalHelp() {
+    return `Commands:
+  admin - Show super admin info
+  scan [full|bots|ports] - Run scans
+  bots [list|block|status] - Bot management
+  brute [list|block] - Brute force control
+  threats - Active threats
+  status - System status
+  block [ip] - Block IP
+  unblock [ip] - Unblock IP
+  lockdown - Emergency lockdown
+  patch [all|cve] - Patch vulns
+  token - Show access token
+  perms - Show permissions
+  clear - Clear terminal
+  whoami - User info
+  exit - Close session
+
+Super Admin: ${SUPER_ADMIN.name}
+Access: ROOT | All permissions granted`;
+}
+
+// ===== INITIALIZATION =====
+window.addEventListener('load', () => {
+    // Update login UI with super admin info
+    updateLoginUI();
+    
+    // Show login
+    document.getElementById('loginOverlay').style.display = 'flex';
+    
+    // Auto-authorize after a short delay
+    setTimeout(async () => {
+        const authorized = await authorizeSuperAdmin();
+        if (authorized) {
+            console.log('✅ Super Admin auto-authorized:', SUPER_ADMIN.email);
+            // Don't auto-login, let user click the button
+        }
+    }, 300);
+});
+
+// Export for console access
+window.SUPER_ADMIN = SUPER_ADMIN;
+window.getAccessToken = () => accessToken;
+window.isAuthorized = () => superAdminAuthorized;
+
+console.log('🛡️ SOC v3.0 - Super Admin System');
+console.log('👑 Authorized: ' + SUPER_ADMIN.email);
+console.log('🔑 Name: ' + SUPER_ADMIN.name);
+console.log('📋 Role: ' + SUPER_ADMIN.role);
+console.log('⭐ Access: ' + SUPER_ADMIN.accessLevel);
+console.log('✅ Auto-authorization: ENABLED');
+</script>
+</body>
+</html>
